@@ -5,5 +5,14 @@ result-*
 # Ignore automatically generated direnv output
 .direnv
 
+# Ignore Python development artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Ignore mutable deployment state
+.state/
+
 # Ignore NixOS interactive test driver history
 **/.nixos-test-history
