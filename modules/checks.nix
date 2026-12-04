@@ -18,13 +18,17 @@
     {
       checks = {
         public-module =
-          assert import ../tests/nix/public-module.nix { immurtable = immurtableInputs.self; } == "ok";
+          assert
+            import ../tests/nix/public-module.nix {
+              inherit (immurtableInputs) flake-parts nixpkgs;
+              immurtable = immurtableInputs.self;
+            } == "ok";
           pkgs.runCommand "immurtable-public-module" { } "touch $out";
         nix-format = mkCheck "immurtable-nix-format" [ pkgs.nixfmt pkgs.findutils ] ''
           find . -name '*.nix' -print0 | xargs -0 nixfmt --check
         '';
         statix = mkCheck "immurtable-statix" [ pkgs.statix ] ''
-          statix check .
+          statix check --ignore '.tack/**' .
         '';
         python-format = mkCheck "immurtable-python-format" [ pkgs.ruff ] ''
           ruff format --check --no-cache runner
