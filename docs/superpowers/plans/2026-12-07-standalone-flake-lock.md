@@ -264,7 +264,8 @@ Expected: exit 0 for formatting, Statix, Python, public-module, secret-leakage, 
 ```sh
 nix build path:.#immurtable --print-build-logs
 nix develop path:. -c python -m pytest -q runner/tests
-nix develop path:. -c sh -c 'command -v ssh && command -v python && command -v pytest && ! command -v tack'
+nix develop --ignore-environment path:. -c sh -c \
+  'command -v ssh && command -v python && command -v pytest && ! command -v tack'
 ```
 
 Expected: build and tests pass; OpenSSH/Python/pytest are present and Tack is absent.
@@ -276,7 +277,7 @@ test ! -d .tack
 git diff origin/main --check
 git status --short
 if git diff --name-only origin/main | \
-  rg -v '^(\.github/workflows/ci\.yml|\.tack/|CONTRIBUTING\.md|README\.md|flake\.lock|flake\.nix|modules/checks\.nix|modules/runner-package\.nix|tests/nix/public-module\.nix|docs/superpowers/)($|/)'; then
+  rg -v '^(\.github/workflows/ci\.yml|\.tack|CONTRIBUTING\.md|README\.md|flake\.lock|flake\.nix|modules/checks\.nix|modules/runner-package\.nix|tests/nix/public-module\.nix|docs/superpowers)($|/)'; then
   echo 'unexpected path in phase-2 diff' >&2
   exit 1
 fi
