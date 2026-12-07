@@ -140,26 +140,29 @@ flake, which is currently the normal case for SHA-1 repositories. If the
 consumer repository itself uses Git SHA-256, do not substitute `path:.`: a
 plain path input copies ignored files, including `.state`, into the Nix store.
 Instead, read the engine's locked hash from the consumer's `flake.lock` and
-run the standalone app with that hash:
+run the standalone app with that hash. From the repository root, set
+`deployment_path` to `.` for a root deployment or to its repository-relative
+directory, such as `deployments/production`, for a nested deployment:
 
 ```sh
-immurtable_hash=$(nix eval --raw --expr \
+deployment_path=.
+immurtable_hash=$(cd "$deployment_path" && nix eval --raw --expr \
   '(builtins.fromJSON (builtins.readFile ./flake.lock)).nodes.immurtable.locked.narHash' \
   --impure) &&
 nix run \
   "tarball+https://github.com/curtismuntz/immurtable/archive/refs/heads/main.tar.gz?narHash=${immurtable_hash}#immurtable" \
-  -- --flake . validate
+  -- --flake "$deployment_path" validate
 ```
 
 Here `--impure` permits reading the local lock file; it does not copy the
 deployment directory into the Nix store. The `&&` prevents running the app if
-the hash lookup fails. The archive must match the consumer's locked hash.
+the hash lookup fails. The same `deployment_path` selects both the lock file
+and the deployment, so the archive must match that deployment's locked hash.
 
 Replace `validate` with `plan` or `apply` as needed. The standalone runner
 creates a temporary snapshot from Git's tracked file list for nested Nix
 commands, preserving tracked working-tree edits while excluding untracked and
-ignored state. For a nested deployment, pass its repository-relative path to
-`--flake`.
+ignored state.
 
 - `validate` evaluates the inventory and generated NixOS and Terraform
   configuration, runs formatting, lint, and tests, and calls `tofu validate`
