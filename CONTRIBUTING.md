@@ -1,17 +1,17 @@
 # Contributing to Immurtable
 
-This repository is a generated public mirror of the Immurtable project in
-Murtorepo, its authoritative source. We welcome public contributions and
-review them through the public pull request workflow.
+This repository is the authoritative source for Immurtable. Contributions are
+reviewed and merged directly through public pull requests.
 
-1. Open a public pull request against `main`. Keep it updated as review
-   feedback arrives. CI checks the public flake without deployment credentials.
-2. A maintainer imports the public pull request into Murtorepo, completes
-   internal review, and performs the internal merge.
-3. The maintainer exports the merged project change to this repository. Once
-   the exported commit lands on public `main`, the maintainer links it and
-   closes the public pull request.
+1. Create a branch or fork from public `main`.
+2. Make focused changes and update `flake.lock` when declared inputs change.
+3. Run the complete check:
 
-The exported commit is the public record of the change, so the public pull
-request is not merged directly. Keep discussion and follow-up revisions on the
-public pull request until the exported commit lands.
+   ```sh
+   nix flake check path:. --print-build-logs
+   ```
+
+4. Open a pull request to `main` and address review feedback. CI checks the
+   public flake without deployment credentials.
+5. After review and passing CI, a maintainer merges the pull request directly
+   into `main`.
