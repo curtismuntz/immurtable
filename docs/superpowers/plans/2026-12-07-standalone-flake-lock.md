@@ -277,7 +277,7 @@ test ! -d .tack
 git diff origin/main --check
 git status --short
 if git diff --name-only origin/main | \
-  rg -v '^(\.github/workflows/ci\.yml|\.tack|CONTRIBUTING\.md|README\.md|flake\.lock|flake\.nix|modules/checks\.nix|modules/runner-package\.nix|tests/nix/public-module\.nix|docs/superpowers)($|/)'; then
+  rg -v '^(\.github/workflows/ci\.yml|CONTRIBUTING\.md|README\.md|flake\.lock|flake\.nix|modules/checks\.nix|modules/runner-package\.nix|tests/nix/public-module\.nix)$|^(\.tack|docs/superpowers)/'; then
   echo 'unexpected path in phase-2 diff' >&2
   exit 1
 fi
