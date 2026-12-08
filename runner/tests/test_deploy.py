@@ -132,6 +132,7 @@ def test_deploy_stages_reboots_and_verifies_exact_system_and_hostname(
         "boot",
         "--store-path",
         "/nix/store/desired-system",
+        "--no-reexec",
         "--target-host",
         "immurtable@192.168.10.42",
         "--sudo",

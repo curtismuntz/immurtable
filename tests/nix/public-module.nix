@@ -1,5 +1,6 @@
 { immurtable }:
 let
+  pkgs = immurtable.inputs.nixpkgs.legacyPackages.x86_64-linux;
   consumer =
     immurtable.inputs.flake-parts.lib.mkFlake
       {
@@ -43,6 +44,10 @@ assert consumer.nixosConfigurations.example.config.services.telegraf.enable;
 assert builtins.hasAttr "immurtable" consumer.apps.x86_64-linux;
 assert builtins.hasAttr "validate" consumer.apps.x86_64-linux;
 assert consumer.apps.x86_64-linux.validate.meta.description == "Validate Immurtable configuration";
+assert toString consumer.packages.x86_64-linux.opentofu == toString pkgs.opentofu;
+assert
+  consumer.legacyPackages.x86_64-linux.terraformConfig.terraform.required_providers.proxmox.version
+  == "= ${pkgs.terraform-providers.bpg_proxmox.version}";
 assert consumer.lib.example 1 == 2;
 assert consumer.lib.immurtable.expandHosts { example.quantity = null; } != { };
 "ok"

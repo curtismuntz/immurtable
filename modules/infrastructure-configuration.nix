@@ -12,7 +12,7 @@ in
   perSystem =
     { config, pkgs, ... }:
     let
-      tofu = pkgs.opentofu.withPlugins (plugins: [ plugins.bpg_proxmox ]);
+      tofu = pkgs.opentofu;
       bootstrapImage = config.packages.bootstrap-image // {
         config = config.packages.bootstrap-image.passthru.config;
       };
