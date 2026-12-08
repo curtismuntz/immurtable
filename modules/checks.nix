@@ -20,7 +20,6 @@
         public-module =
           assert
             import ../tests/nix/public-module.nix {
-              inherit (immurtableInputs) flake-parts nixpkgs;
               immurtable = immurtableInputs.self;
             } == "ok";
           pkgs.runCommand "immurtable-public-module" { } "touch $out";
@@ -28,7 +27,7 @@
           find . -name '*.nix' -print0 | xargs -0 nixfmt --check
         '';
         statix = mkCheck "immurtable-statix" [ pkgs.statix ] ''
-          statix check --ignore '.tack/**' .
+          statix check .
         '';
         python-format = mkCheck "immurtable-python-format" [ pkgs.ruff ] ''
           ruff format --check --no-cache runner

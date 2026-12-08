@@ -1,9 +1,8 @@
 # Immurtable
 
-This public repository is a generated mirror. Murtorepo is the authoritative
-source for Immurtable; public contributions are imported for maintainer review
-and exported here after the internal merge. See [Contributing](CONTRIBUTING.md)
-for the public pull request workflow.
+This repository is the authoritative source for Immurtable. Contributions are
+reviewed and merged here. See [Contributing](CONTRIBUTING.md) for the public
+pull request workflow.
 
 Immurtable defines infrastructure and its NixOS configuration in one Nix
 inventory. It currently provisions Proxmox QEMU virtual machines through
@@ -11,13 +10,12 @@ Terranix and OpenTofu, then deploys exact NixOS closures with a stateful,
 fail-closed runner.
 
 The repository exports a reusable flake-parts module. Your deployment stays in
-your own Git repository with its inventory, host modules, public SSH key, Tack
-pinset, and private mutable state.
+your own Git repository with its inventory, host modules, public SSH key,
+`flake.lock`, and private mutable state.
 
 ## Requirements
 
 - An `x86_64-linux` operator with Nix flakes enabled.
-- Tack 2.0 or later for dependency updates.
 - A reachable Proxmox node, an API token, and DHCP on the selected bridge.
 - A Proxmox image datastore with the **Import** content type enabled and a VM
   datastore that supports disks.
@@ -29,41 +27,25 @@ replace the bootstrap template, clone and configure VMs, allocate storage,
 read guest-agent addresses, and delete managed resources. Scope permissions
 to the relevant node, storage, and VMs where possible.
 
-## Tack-native consumer flake
+## Native consumer flake
 
-Run `tack init` in the directory that will own the deployment state, then
-declare the consumer pins in `.tack/pins.toml`:
-
-```toml
-[inputs.nixpkgs]
-url = "github:NixOS/nixpkgs/nixos-unstable"
-
-[inputs.flake-parts]
-url = "github:hercules-ci/flake-parts"
-
-[inputs.flake-parts.follows]
-nixpkgs-lib = "nixpkgs"
-
-[inputs.immurtable]
-url = "https://github.com/curtismuntz/immurtable/archive/<commit-sha256>.tar.gz"
-
-[inputs.immurtable.follows]
-nixpkgs = "nixpkgs"
-```
-
-Lock those pins with `tack update`, then create `flake.nix`:
+Create `flake.nix` in the directory that will own the deployment state:
 
 ```nix
 {
   description = "My Immurtable deployment";
 
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    flake-parts.url = "github:hercules-ci/flake-parts";
+    flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
+    immurtable.url =
+      "tarball+https://github.com/curtismuntz/immurtable/archive/refs/heads/main.tar.gz";
+    immurtable.inputs.nixpkgs.follows = "nixpkgs";
+  };
+
   outputs =
-    { self, ... }@args:
-    let
-      inputs = (import ./.tack) { overrides = args.tackOverrides or { }; } // {
-        inherit self;
-      };
-    in
+    inputs:
     inputs.flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [ inputs.immurtable.flakeModules.default ];
 
@@ -79,13 +61,16 @@ root, set the runtime path explicitly:
 immurtable.flakePath = "deployments/production";
 ```
 
-Commit `flake.nix` and the Tack-managed `.tack/.gitignore`, `.tack/pins.toml`,
-`.tack/pins.lock.json`, and `.tack/default.nix` together. Do not create a native
-`flake.lock`: Tack is the authoritative dependency lock. The immutable archive
-URL identifies the engine commit, while Tack records its content hash and
-recomposes Immurtable to use the consumer's nixpkgs pin. The archive form is
-required because this repository uses Git SHA-256 object IDs while Nix's
-`github:` fetcher still expects SHA-1 revisions.
+Run `nix flake lock`, then commit `flake.nix` and `flake.lock` together.
+To update Immurtable, run `nix flake update immurtable` and review the lock
+diff before committing it. Immurtable follows the consumer's root nixpkgs
+input. The archive form is required because this repository uses Git SHA-256
+object IDs while Nix's `github:` fetcher still expects SHA-1 revisions.
+
+The lock records a `narHash` that detects changes to the archive contents.
+Because the URL tracks `main`, an old uncached lock may stop downloading after
+`main` advances: the new archive will not match the locked hash. Retain the
+locked source in a trusted cache when you need to reproduce older deployments.
 
 ## Inventory
 
@@ -154,20 +139,30 @@ Those generated apps are appropriate when Nix can open the consumer as a Git
 flake, which is currently the normal case for SHA-1 repositories. If the
 consumer repository itself uses Git SHA-256, do not substitute `path:.`: a
 plain path input copies ignored files, including `.state`, into the Nix store.
-Instead, run the standalone app from the same immutable engine archive pinned
-by the consumer:
+Instead, read the engine's locked hash from the consumer's `flake.lock` and
+run the standalone app with that hash. From the repository root, set
+`deployment_path` to `.` for a root deployment or to its repository-relative
+directory, such as `deployments/production`, for a nested deployment:
 
 ```sh
+deployment_path=.
+immurtable_hash=$(cd "$deployment_path" && nix eval --raw --expr \
+  '(builtins.fromJSON (builtins.readFile ./flake.lock)).nodes.immurtable.locked.narHash' \
+  --impure) &&
 nix run \
-  'tarball+https://github.com/curtismuntz/immurtable/archive/<commit-sha256>.tar.gz#immurtable' \
-  -- --flake . validate
+  "tarball+https://github.com/curtismuntz/immurtable/archive/refs/heads/main.tar.gz?narHash=${immurtable_hash}#immurtable" \
+  -- --flake "$deployment_path" validate
 ```
+
+Here `--impure` permits reading the local lock file; it does not copy the
+deployment directory into the Nix store. The `&&` prevents running the app if
+the hash lookup fails. The same `deployment_path` selects both the lock file
+and the deployment, so the archive must match that deployment's locked hash.
 
 Replace `validate` with `plan` or `apply` as needed. The standalone runner
 creates a temporary snapshot from Git's tracked file list for nested Nix
 commands, preserving tracked working-tree edits while excluding untracked and
-ignored state. For a nested deployment, pass its repository-relative path to
-`--flake`.
+ignored state.
 
 - `validate` evaluates the inventory and generated NixOS and Terraform
   configuration, runs formatting, lint, and tests, and calls `tofu validate`
@@ -202,23 +197,16 @@ warning.
 
 ## Adjacent development
 
-To test a consumer against an adjacent checkout, temporarily change its Tack
-pin and relock only Immurtable:
-
-```toml
-[inputs.immurtable]
-url = "path:../immurtable"
-```
+To test a consumer against an adjacent checkout, override the Immurtable input:
 
 ```sh
-tack update immurtable
-nix run ./deployments/production#validate
+nix run --override-input immurtable path:../immurtable \
+  ./deployments/production#validate
 ```
 
 The generated app carries that exact engine source into the runner's nested
 Nix commands, so validation, planning, and manifest builds all use the local
-checkout. Restore the immutable archive URL and run `tack update immurtable`
-again before committing.
+checkout. The override is temporary and does not change the committed lock.
 
 Run the complete public suite with:
 

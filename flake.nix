@@ -1,12 +1,18 @@
 {
   description = "Nix-defined Proxmox infrastructure and NixOS deployment";
 
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    flake-parts.url = "github:hercules-ci/flake-parts";
+    flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
+    import-tree.url = "github:denful/import-tree";
+    terranix.url = "github:terranix/terranix";
+    terranix.inputs.nixpkgs.follows = "nixpkgs";
+  };
+
   outputs =
-    { self, ... }@args:
+    inputs:
     let
-      inputs = (import ./.tack) { overrides = args.tackOverrides or { }; } // {
-        inherit self;
-      };
       flakeModule = {
         imports = [
           inputs.terranix.flakeModule

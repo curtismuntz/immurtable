@@ -1,15 +1,11 @@
-{
-  flake-parts,
-  immurtable,
-  nixpkgs,
-}:
+{ immurtable }:
 let
   consumer =
-    flake-parts.lib.mkFlake
+    immurtable.inputs.flake-parts.lib.mkFlake
       {
         inputs = {
           self = consumer;
-          inherit nixpkgs;
+          inherit (immurtable.inputs) nixpkgs;
         };
       }
       {
@@ -42,7 +38,6 @@ let
       };
 in
 assert builtins.hasAttr "default" immurtable.flakeModules;
-assert nixpkgs.lib.versionAtLeast immurtable.packages.x86_64-linux.tack.version "2.0.0";
 assert builtins.hasAttr "example" consumer.nixosConfigurations;
 assert consumer.nixosConfigurations.example.config.services.telegraf.enable;
 assert builtins.hasAttr "immurtable" consumer.apps.x86_64-linux;
