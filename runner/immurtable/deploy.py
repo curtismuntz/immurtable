@@ -457,6 +457,7 @@ class NixosDeployer:
                 "boot",
                 "--store-path",
                 closure,
+                "--no-reexec",
                 "--target-host",
                 f"immurtable@{target}",
                 "--sudo",
