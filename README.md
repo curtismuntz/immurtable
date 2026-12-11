@@ -25,7 +25,8 @@ your own Git repository with its inventory, host modules, public SSH key,
 The Proxmox token needs permission to upload an import image, create and
 replace the bootstrap template, clone and configure VMs, allocate storage,
 read guest-agent addresses, and delete managed resources. Scope permissions
-to the relevant node, storage, and VMs where possible.
+to the relevant node, source template, storage, bridge, and VMs where
+possible.
 
 ## Native consumer flake
 
@@ -83,6 +84,7 @@ for a complete example.
   proxmox = {
     endpoint = "https://proxmox.example.invalid:8006/";
     node = "example-node";
+    poolId = "immurtable-production";
     vmDatastore = "example-vm-storage";
     imageDatastore = "example-image-storage";
     bridge = "vmbr0";
@@ -101,6 +103,14 @@ for a complete example.
   };
 }
 ```
+
+`poolId` is optional and only selects an existing Proxmox resource pool for
+managed guests; Immurtable does not create or configure the pool. When it is
+set, grant the backing user and its privilege-separated token an applicable
+role on `/pool/<poolId>`. The role needs `VM.Allocate` to create guests,
+`Pool.Audit` so the provider can read pool membership, and the guest
+privileges needed for later management. Keep the required source-template,
+storage, and bridge grants in addition to the pool role.
 
 `kind` currently accepts only `"vm"`. `cores`, `memoryMiB`, and `diskGiB`
 must be positive integers. `cpuType` defaults to `"host"`, `tags` includes an
