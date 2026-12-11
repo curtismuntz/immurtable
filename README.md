@@ -109,8 +109,10 @@ managed guests; Immurtable does not create or configure the pool. When it is
 set, grant the backing user and its privilege-separated token an applicable
 role on `/pool/<poolId>`. The role needs `VM.Allocate` to create guests,
 `Pool.Audit` so the provider can read pool membership, and the guest
-privileges needed for later management. Keep the required source-template,
-storage, and bridge grants in addition to the pool role.
+privileges needed for later management. Assigning an already-managed guest
+to a pool, or changing its pool, also requires `Pool.Allocate` on each
+affected pool and the applicable VM privileges. Keep the required
+source-template, storage, and bridge grants in addition to the pool role.
 
 `kind` currently accepts only `"vm"`. `cores`, `memoryMiB`, and `diskGiB`
 must be positive integers. `cpuType` defaults to `"host"`, `tags` includes an
