@@ -12,6 +12,11 @@ let
           default = false;
         };
         node = mkOption { type = types.str; };
+        poolId = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          description = "Name of an existing Proxmox resource pool for managed guests.";
+        };
         vmDatastore = mkOption { type = types.str; };
         imageDatastore = mkOption { type = types.str; };
         bridge = mkOption { type = types.str; };

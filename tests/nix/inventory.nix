@@ -62,7 +62,26 @@ let
       };
     };
   });
+  defaulted = evalInventory baseInventory;
+  pooled = evalInventory (
+    baseInventory
+    // {
+      proxmox = baseInventory.proxmox // {
+        poolId = "immurtable-production";
+      };
+    }
+  );
 in
+assert defaulted.proxmox.poolId == null;
+assert pooled.proxmox.poolId == "immurtable-production";
+assert invalid (
+  baseInventory
+  // {
+    proxmox = baseInventory.proxmox // {
+      poolId = 42;
+    };
+  }
+);
 assert builtins.attrNames singleton == [ "example-host" ];
 assert builtins.attrNames oneRunner == [ "runner-01" ];
 assert
