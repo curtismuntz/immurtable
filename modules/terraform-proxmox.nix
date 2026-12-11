@@ -42,34 +42,39 @@ let
       ];
       hosts = lib.mapAttrs' (
         name: host:
-        lib.nameValuePair host.terraformName {
-          inherit name agent;
-          node_name = inventory.proxmox.node;
-          vm_id = host.vm.vmId;
-          clone = [
-            {
-              vm_id = lib.tf.ref "${templateAddress}.vm_id";
-              full = true;
-            }
-          ];
-          cpu = [
-            {
-              cores = host.vm.cores;
-              type = host.vm.cpuType;
-            }
-          ];
-          memory = [ { dedicated = host.vm.memoryMiB; } ];
-          disk = [
-            {
-              datastore_id = inventory.proxmox.vmDatastore;
-              interface = "scsi0";
-              size = host.vm.diskGiB;
-            }
-          ];
-          network_device = networkDevice;
-          tags = lib.sort builtins.lessThan (lib.unique host.vm.tags);
-          on_boot = true;
-        }
+        lib.nameValuePair host.terraformName (
+          {
+            inherit name agent;
+            node_name = inventory.proxmox.node;
+            vm_id = host.vm.vmId;
+            clone = [
+              {
+                vm_id = lib.tf.ref "${templateAddress}.vm_id";
+                full = true;
+              }
+            ];
+            cpu = [
+              {
+                cores = host.vm.cores;
+                type = host.vm.cpuType;
+              }
+            ];
+            memory = [ { dedicated = host.vm.memoryMiB; } ];
+            disk = [
+              {
+                datastore_id = inventory.proxmox.vmDatastore;
+                interface = "scsi0";
+                size = host.vm.diskGiB;
+              }
+            ];
+            network_device = networkDevice;
+            tags = lib.sort builtins.lessThan (lib.unique host.vm.tags);
+            on_boot = true;
+          }
+          // lib.optionalAttrs (inventory.proxmox.poolId != null) {
+            pool_id = inventory.proxmox.poolId;
+          }
+        )
       ) expandedHosts;
       deploymentTargets = lib.mapAttrs (_: host: {
         resourceAddress = hostAddress host;

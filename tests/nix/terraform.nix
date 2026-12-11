@@ -26,6 +26,7 @@ let
       endpoint = "https://pve:8006";
       tlsInsecure = false;
       node = "pve";
+      poolId = null;
       vmDatastore = "local-lvm";
       imageDatastore = "local";
       bridge = "vmbr0";
@@ -44,26 +45,49 @@ let
     terraformName = "host_runner_01";
     inherit vm;
   };
+  expandedHosts.runner-02 = {
+    name = "runner-02";
+    terraformName = "host_runner_02";
+    vm = vm // {
+      vmId = 102;
+    };
+  };
+  pooledInventory = inventory // {
+    proxmox = inventory.proxmox // {
+      poolId = "immurtable-production";
+    };
+  };
   evalTerraform =
-    image:
+    {
+      image ? bootstrapImage,
+      sourceInventory ? inventory,
+    }:
     (terranix.lib.evalTerranixConfiguration {
       inherit pkgs;
       modules = [
         (mkTerraformModule {
-          inherit inventory expandedHosts;
+          inventory = sourceInventory;
+          inherit expandedHosts;
           bootstrapImage = image;
           providerVersion = "0.89.0";
         })
       ];
     }).config;
-  tf = evalTerraform bootstrapImage;
+  tf = evalTerraform { };
+  pooledTf = evalTerraform { sourceInventory = pooledInventory; };
   revisedTf = evalTerraform {
-    outPath = "/nix/store/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-bootstrap-image";
-    config.image.filePath = "nixos.qcow2";
+    image = {
+      outPath = "/nix/store/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-bootstrap-image";
+      config.image.filePath = "nixos.qcow2";
+    };
   };
   file = tf.resource.proxmox_virtual_environment_file.bootstrap_image;
   template = tf.resource.proxmox_virtual_environment_vm.bootstrap_template;
   host = tf.resource.proxmox_virtual_environment_vm.host_runner_01;
+  secondHost = tf.resource.proxmox_virtual_environment_vm.host_runner_02;
+  pooledTemplate = pooledTf.resource.proxmox_virtual_environment_vm.bootstrap_template;
+  pooledHost = pooledTf.resource.proxmox_virtual_environment_vm.host_runner_01;
+  pooledSecondHost = pooledTf.resource.proxmox_virtual_environment_vm.host_runner_02;
   clone = builtins.elemAt host.clone 0;
   expectedNetworkDevice = {
     bridge = "vmbr0";
@@ -94,6 +118,12 @@ assert template.vm_id == 9000;
 assert template.name == "immurtable-bootstrap";
 assert template.template;
 assert !template.started;
+assert !(builtins.hasAttr "pool_id" template);
+assert !(builtins.hasAttr "pool_id" pooledTemplate);
+assert !(builtins.hasAttr "pool_id" host);
+assert !(builtins.hasAttr "pool_id" secondHost);
+assert pooledHost.pool_id == "immurtable-production";
+assert pooledSecondHost.pool_id == "immurtable-production";
 assert
   (builtins.elemAt template.disk 0).import_from
   == "\${proxmox_virtual_environment_file.bootstrap_image.id}";
